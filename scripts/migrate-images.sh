@@ -51,3 +51,19 @@ while IFS= read -r image; do
   convert_image "$image" "$TARGET_ROOT/projects/134/gallery/$filename"
   index=$((index + 1))
 done < <(find "$SOURCE_ROOT/imagenes/adicionales" -type f -name '134_*' | sort -V)
+
+# Las fotos originales del proyecto 125 vienen giradas en los píxeles (sin EXIF de orientación).
+# Se rotan 90° en sentido horario antes de convertirlas.
+rotate_and_convert() {
+  local tmp
+  tmp="$(mktemp -t vacoi-rot).jpg"
+  cp "$1" "$tmp"
+  sips -r 90 "$tmp" >/dev/null
+  convert_image "$tmp" "$2"
+  rm -f "$tmp"
+}
+P125_SRC="$SOURCE_ROOT/imagenes/125_Cima_30_Campestre"
+rotate_and_convert "$P125_SRC/portada.jpg" "$TARGET_ROOT/projects/125/cover.webp"
+for pair in 01:8 02:9 03:10 04:11 05:12 06:14 07:16 08:17 09:18 10:19 11:20 12:21 13:22 14:23 23:38; do
+  rotate_and_convert "$P125_SRC/adicionales/125_proyecto_${pair#*:}.jpg" "$TARGET_ROOT/projects/125/gallery/${pair%%:*}.webp"
+done
